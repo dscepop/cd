@@ -1,0 +1,112 @@
+STEPS
+Use any normal text editor to create:
+tokens.l
+input1.txt
+Then run these commands.
+lex tokens.l
+gcc lex.yy.c -o tokens -ll
+./tokens < input1.txt
+
+#include <iostream>
+#include <vector>
+#include <map>
+#include <set>
+#include <string>
+using namespace std;
+
+
+/*
+Grammar:
+S → A B
+A → a | ε
+B → b
+*/
+
+
+int main() {
+   // FIRST sets
+   map<string, set<string>> FIRST = {
+       {"A", {"a", "ε"}},
+       {"B", {"b"}},
+       {"S", {"a", "b"}}
+   };
+
+
+   // FOLLOW sets
+   map<string, set<string>> FOLLOW = {
+       {"A", {"b"}},
+       {"B", {"$"}},
+       {"S", {"$"}}
+   };
+
+
+   // Parsing table M[NT][terminal] = RHS production
+   map<string, map<string, vector<string>>> M;
+   M["S"]["a"] = {"A", "B"};
+   M["S"]["b"] = {"A", "B"};
+   M["A"]["a"] = {"a"};
+   M["A"]["b"] = {"ε"};
+   M["B"]["b"] = {"b"};
+
+
+   // Print FIRST
+   cout << "FIRST sets:\n";
+   for (auto &p : FIRST) {
+       cout << p.first << ": { ";
+       for (auto &x : p.second) cout << x << " ";
+       cout << "}\n";
+   }
+
+
+   // Print FOLLOW
+   cout << "\nFOLLOW sets:\n";
+   for (auto &p : FOLLOW) {
+       cout << p.first << ": { ";
+       for (auto &x : p.second) cout << x << " ";
+       cout << "}\n";
+   }
+
+
+   // Print parsing table
+   cout << "\nParsing Table:\n";
+   for (auto &nt : M)
+       for (auto &t : nt.second) {
+           cout << "M[" << nt.first << "," << t.first << "] = ";
+           for (auto &sym : t.second) cout << sym << " ";
+           cout << "\n";
+       }
+
+
+   // Read tokens
+   cout << "\nEnter input tokens separated by spaces (end with $): ";
+   vector<string> tokens;
+   string tk;
+   while (cin >> tk) { tokens.push_back(tk); if (tk == "$") break; }
+
+
+   // LL(1) Parsing
+   vector<string> st = {"$", "S"};
+   int i = 0;
+   while (!st.empty()) {
+       string top = st.back(); st.pop_back();
+       string cur = tokens[i];
+
+
+       if (top == cur) {
+           if (top == "$") { cout << "\nParsing result: Input string is accepted.\n"; return 0; }
+           i++;
+       }
+       else if (top == "a" || top == "b" || top == "$") {
+           cout << "\nParsing result: Input string is rejected.\n"; return 0;
+       }
+       else {
+           if (!M[top].count(cur)) {
+               cout << "\nParsing result: Input string is rejected.\n"; return 0;
+           }
+           auto prod = M[top][cur];
+           if (!(prod.size() == 1 && prod[0] == "ε"))
+               for (int j = prod.size()-1; j >= 0; j--) st.push_back(prod[j]);
+       }
+   }
+   cout << "\nParsing result: Input string is rejected.\n";
+}

@@ -1,0 +1,27 @@
+STEPS
+Use any normal text editor to create:
+tokens.l
+input1.txt
+Then run these commands.
+lex tokens.l
+gcc lex.yy.c -o tokens -ll
+./tokens < input1.txt
+
+
+%{
+#include <stdio.h>
+%}
+
+%%
+
+[ \t\n]+        { printf(" "); }            /* compress any whitespace */
+[^ \t\n]+       { printf("%s", yytext); }   /* print tokens unchanged */
+
+%%
+
+int yywrap() { return 1; }
+
+int main() {
+    yylex();
+    return 0;
+}

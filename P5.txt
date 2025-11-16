@@ -1,0 +1,125 @@
+STEPS
+Use any normal text editor to create:
+tokens.l
+input1.txt
+Then run these commands.
+lex tokens.l
+gcc lex.yy.c -o tokens -ll
+./tokens < input1.txt
+
+
+Create calc.l
+touch calc.l
+Then open it in any editor you like:
+TextEdit (Mac): open by clicking
+
+
+gedit (Ubuntu): gedit calc.l
+
+
+Paste:
+%{
+#include "calc.tab.h"
+%}
+
+%%
+[0-9]+      { yylval = atoi(yytext); return NUMBER; }
+[ \t]       ;
+\n          { return '\n'; }
+.           { return yytext[0]; }
+%%
+
+int yywrap() { return 1; }
+
+Create calc.y
+touch calc.y
+Open it (VS Code / nano / any editor) and paste:
+%{
+#include <stdio.h>
+#include <stdlib.h>
+
+int yylex();
+int yyerror(const char *msg);
+%}
+
+%token NUMBER
+
+%%
+program:
+    program expr '\n'   { printf("Result = %d\n", $2); }
+  | /* empty */
+  ;
+
+expr:
+    expr '+' term       { $$ = $1 + $3; }
+  | expr '-' term       { $$ = $1 - $3; }
+  | term                { $$ = $1; }
+  ;
+
+term:
+    term '*' factor     { $$ = $1 * $3; }
+  | term '/' factor     {
+        if ($3 == 0) {
+            printf("Error: Division by zero\n");
+            exit(1);
+        }
+        $$ = $1 / $3;
+    }
+  | factor              { $$ = $1; }
+  ;
+
+factor:
+    '(' expr ')'        { $$ = $2; }
+  | NUMBER              { $$ = $1; }
+  ;
+%%
+
+int main() {
+    printf("Simple Calculator (type expressions, press Enter)\n");
+    yyparse();
+    return 0;
+}
+
+int yyerror(const char *msg) {
+    fprintf(stderr, "Parse error: %s\n", msg);
+    return 1;
+}
+
+
+✅ 2. Run Bison on the Yacc file
+bison -d calc.y
+
+This creates 2 files:
+y.tab.c
+
+
+y.tab.h
+
+
+
+✅ 3. Run Flex on the Lex file
+lex calc.l
+This creates:
+lex.yy.c
+
+✅ 4. Compile everything
+Mac and Ubuntu BOTH use:
+gcc y.tab.c lex.yy.c -o calc -lfl
+or, if using clang on mac:
+clang y.tab.c lex.yy.c -o calc -lfl
+If it complains about -lfl missing on Mac, use:
+gcc y.tab.c lex.yy.c -o calc
+
+✅ 5. Run the calculator
+./calc
+
+You will see:
+Simple Calculator (type expressions, press Enter)
+
+Now type expressions:
+3+4
+Result = 7
+10*5
+Result = 50
+8/2
+Result = 4
